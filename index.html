@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fruit Ninja Vocabulary Challenge</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial}
+body{background:#222;color:#fff;overflow:hidden}
+#info{position:absolute;top:10px;left:10px;z-index:10}
+#question{font-size:22px;text-align:center;margin:10px 0;font-weight:bold}
+#gameBox{width:100vw;height:85vh;position:relative;overflow:hidden}
+.fruit{
+  position:absolute;width:90px;height:90px;border-radius:50%;
+  background:linear-gradient(135deg,#ff7540,#ffb320);
+  display:flex;align-items:center;justify-content:center;
+  color:#000;font-weight:bold;text-align:center;
+  cursor:pointer;user-select:none;
+}
+#feedback{text-align:center;font-size:20px;height:26px}
+#resultPage{
+  display:none;position:absolute;inset:0;background:rgba(0,0,0,0.85);
+  z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+</style>
+</head>
+<body>
+<div id="info">
+  <div>Score: <span id="score">0</span></div>
+  <div>Lives: <span id="lives">3</span></div>
+</div>
+<div id="question"></div>
+<div id="feedback"></div>
+<div id="gameBox"></div>
+<div id="resultPage">
+  <h2>Game Over</h2>
+  <p>Total Score: <span id="finalScore"></span></p>
+  <p id="rankText"></p>
+  <p>Wrong words: <span id="wrongList"></span></p>
+  <button onclick="restartGame()">Play Again</button>
+</div>
+
+<script>
+// 词汇库 Unit4 + Unit5
+const wordList = [
+  {w:"accomplish",m:"完成，实现"},
+  {w:"acute",m:"严重的；敏锐的"},
+  {w:"backward",m:"向后的；落后的"},
+  {w:"bare",m:"赤裸的；光秃的"},
+  {w:"blank",m:"空白的"},
+  {w:"despite",m:"尽管"},
+  {w:"endure",m:"忍受，持续"},
+  {w:"fancy",m:"精致的；想象"},
+  {w:"flutter",m:"飘动，颤动"},
+  {w:"fragile",m:"脆弱的"},
+  {w:"helpless",m:"无助的"},
+  {w:"joint",m:"关节；联合的"},
+  {w:"masterpiece",m:"杰作"},
+  {w:"merry",m:"愉快的"},
+  {w:"mingle",m:"混合，交往"},
+  {w:"mock",m:"嘲笑"},
+  {w:"nonsense",m:"胡说"},
+  {w:"persistent",m:"坚持不懈的"},
+  {w:"scarcely",m:"几乎不"},
+  {w:"scatter",m:"分散，散开"},
+  {w:"sin",m:"罪恶"},
+  {w:"stalk",m:"悄悄跟踪"},
+  {w:"subtract",m:"减去"},
+  {w:"victim",m:"受害者"},
+  {w:"whistle",m:"吹口哨"},
+  {w:"be wet through",m:"湿透"},
+  {w:"cling to",m:"紧紧抓住"},
+  {w:"for the rest",m:"其余的"},
+  {w:"hear of",m:"听说"},
+  {w:"in a whisper",m:"低声地"},
+  {w:"in tune",m:"合拍，和谐"},
+  {w:"look the part",m:"看上去像那么回事"},
+  {w:"pull up",m:"停下；拉起"},
+  {w:"regard…as",m:"把……看作"},
+  {w:"sit up",m:"坐直"},
+  {w:"stand out",m:"突出，显眼"},
+  {w:"to excess",m:"过度"},
+  {w:"turn loose",m:"释放，放任"},
+  {w:"bow",m:"鞠躬；弓"},
+  {w:"crash",m:"碰撞，坠毁"},
+  {w:"debate",m:"辩论"},
+  {w:"existence",m:"存在"},
+  {w:"flood",m:"淹没，泛滥"},
+  {w:"launch",m:"发起，发射"},
+  {w:"option",m:"选择"},
+  {w:"threaten",m:"威胁"},
+  {w:"yell",m:"大喊"},
+  {w:"brush",m:"刷；掠过"},
+  {w:"crush",m:"压碎"},
+  {w:"dramatically",m:"显著地"},
+  {w:"extend",m:"延伸"},
+  {w:"frantically",m:"疯狂地"},
+  {w:"merge",m:"合并"},
+  {w:"soar",m:"高飞，猛增"},
+  {w:"tip",m:"倾斜；提示"},
+  {w:"yield",m:"屈服；产出"},
+  {w:"confirm",m:"确认"},
+  {w:"current",m:"水流；当前的"},
+  {w:"execute",m:"执行"},
+  {w:"flexible",m:"灵活的"},
+  {w:"grasp",m:"抓住；理解"},
+  {w:"mutual",m:"相互的"},
+  {w:"tender",m:"温柔的"},
+  {w:"trek",m:"长途跋涉"},
+  {w:"a score of",m:"二十个"},
+  {w:"for fear of/that",m:"生怕，以免"},
+  {w:"one by one",m:"一个接一个"},
+  {w:"turn upside down",m:"颠倒"},
+  {w:"beyond words",m:"难以言表"},
+  {w:"beyond repair",m:"无法修复"},
+  {w:"beyond control",m:"失控"},
+  {w:"beyond belief",m:"难以置信"},
+  {w:"in sight of",m:"看见"},
+  {w:"out of nowhere",m:"不知从哪冒出来"},
+  {w:"break through",m:"突破"},
+  {w:"lead to",m:"导致"},
+  {w:"reach out for",m:"伸手去拿"}
+];
+
+let score = 0;
+let lives = 3;
+let used = [];
+let wrongWords = [];
+let currentTarget = null;
+const gameBox = document.getElementById("gameBox");
+const questionEl = document.getElementById("question");
+const feedbackEl = document.getElementById("feedback");
+const scoreEl = document.getElementById("score");
+const livesEl = document.getElementById("lives");
+const resultPage = document.getElementById("resultPage");
+const finalScoreEl = document.getElementById("finalScore");
+const rankTextEl = document.getElementById("rankText");
+const wrongListEl = document.getElementById("wrongList");
+
+function pickNew(){
+  const avail = wordList.filter(x=>!used.includes(x.w));
+  if(avail.length === 0){
+    showResult();
+    return;
+  }
+  currentTarget = avail[Math.floor(Math.random()*avail.length)];
+  questionEl.innerText = currentTarget.m;
+  spawnFruits();
+}
+
+function spawnFruits(){
+  gameBox.innerHTML = "";
+  const dist = [currentTarget];
+  // 放两个干扰词
+  while(dist.length < 3){
+    const r = wordList[Math.floor(Math.random()*wordList.length)];
+    if(!dist.find(x=>x.w === r.w)) dist.push(r);
+  }
+  dist.sort(()=>Math.random()-0.5);
+  dist.forEach(item=>{
+    const f = document.createElement("div");
+    f.className = "fruit";
+    f.innerText = item.w;
+    f.style.left = Math.random()*(window.innerWidth - 120)+"px";
+    f.style.top = Math.random()*(window.innerHeight*0.7)+"px";
+    f.onclick = ()=>cutFruit(item);
+    gameBox.appendChild(f);
+  });
+}
+
+function cutFruit(item){
+  if(item.w === currentTarget.w){
+    score += 10;
+    feedbackEl.innerText = "Great! You got it!";
+    used.push(currentTarget.w);
+  }else{
+    score -= 5;
+    lives -= 1;
+    feedbackEl.innerText = "Oops, try again!";
+    wrongWords.push(currentTarget.w);
+  }
+  updateUI();
+  if(lives <= 0){
+    showResult();
+    return;
+  }
+  setTimeout(pickNew,600);
+}
+
+function updateUI(){
+  scoreEl.innerText = score;
+  livesEl.innerText = lives;
+}
+
+function showResult(){
+  gameBox.style.display = "none";
+  finalScoreEl.innerText = score;
+  if(score >= 180) rankTextEl.innerText = "Vocabulary Master";
+  else if(score >= 120) rankTextEl.innerText = "Good Learner";
+  else rankTextEl.innerText = "Keep Practicing";
+  wrongListEl.innerText = wrongWords.join(", ");
+  resultPage.style.display = "flex";
+}
+
+function restartGame(){
+  score = 0; lives = 3; used = []; wrongWords = [];
+  gameBox.style.display = "block";
+  resultPage.style.display = "none";
+  updateUI();
+  pickNew();
+}
+pickNew();
+</script>
+</body>
+</html>
